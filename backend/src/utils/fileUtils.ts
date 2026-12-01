@@ -1119,7 +1119,8 @@ export function getCsvInfoFast(filePath: string): { rows: number; processType: '
 
     const headerEnd = firstNewline !== -1 ? firstNewline : Math.min(512, buf.length);
     const header = buf.subarray(0, headerEnd).toString('utf8').toUpperCase();
-    const processType: 'po' | 'csf' = header.includes('DOC_IDENTIDAD') ? 'csf' : 'po';
+    const isSolicitarPoFile = path.basename(filePath).toLowerCase().includes('usftp665');
+    const processType: 'po' | 'csf' = !isSolicitarPoFile && header.includes('DOC_IDENTIDAD') ? 'csf' : 'po';
 
     return {
         rows: Math.max(0, lines - 1),

@@ -1,6 +1,6 @@
 {
     "name": "Heracles",
-    "version": "2.3.4",
+    "version": "3.3.4",
     "description": "Backend API para ejecución de scripts de Python",
     "main": "src/server.ts",
     "scripts": {
@@ -9,11 +9,13 @@
     },
     "dependencies": {
         "@types/mssql": "^12.3.0",
+        "@types/ssh2-sftp-client": "^9.0.6",
         "cors": "^2.8.5",
         "dotenv": "^18.0.9",
         "express": "^4.18.2",
         "mssql": "^12.7.13",
         "multer": "^1.4.5-lts.1",
+        "ssh2-sftp-client": "^12.1.1",
         "xlsx": "^0.18.5"
     },
     "devDependencies": {

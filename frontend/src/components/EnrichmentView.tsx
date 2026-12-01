@@ -85,11 +85,15 @@ const EnrichmentView: React.FC<EnrichmentViewProps> = ({ type, isActive, onProce
 
     // Estados para el panel "Solicitar PO" (ubicado al costado izquierdo en la vista PO)
     const [solicitarFile, setSolicitarFile] = useState<InputFileMeta | null>(null);
+    const [solicitarOutput, setSolicitarOutput] = useState<OutputMetadata | null>(null);
+    const [solicitarStatus, setSolicitarStatus] = useState<'idle' | 'loading' | 'error'>('idle');
     const [solicitarErrorMsg, setSolicitarErrorMsg] = useState<string>('');
 
     const { title, actionLabel } = VIEW_CONFIG[type];
 
     const handleSolicitarFileSelected = async (file: File) => {
+        setSolicitarOutput(null);
+        setSolicitarStatus('idle');
         setSolicitarErrorMsg('');
 
         const validationError = validateSolicitarPoFile(file);
@@ -113,23 +117,44 @@ const EnrichmentView: React.FC<EnrichmentViewProps> = ({ type, isActive, onProce
 
     const handleSolicitarFileRejected = (message: string) => {
         setSolicitarFile(null);
+        setSolicitarOutput(null);
+        setSolicitarStatus('idle');
         setSolicitarErrorMsg(message);
     };
 
-    const handleSolicitarProcess = () => {
+    const handleSolicitarProcess = async () => {
         if (!solicitarFile) return;
 
         const validationError = validateSolicitarPoFile(solicitarFile.file);
         if (validationError) {
+            setSolicitarStatus('error');
             setSolicitarErrorMsg(validationError);
             return;
         }
 
-        // Acción en blanco por el momento: aquí se ejecutará el script de Solicitar PO
+        setSolicitarStatus('loading');
+        setSolicitarErrorMsg('');
+        setSolicitarOutput(null);
+
+        try {
+            const result = await processFileService(solicitarFile.file, 'solicitar_po');
+            setSolicitarOutput(result);
+            setSolicitarStatus('idle');
+            onProcessSuccess?.();
+        } catch (error: unknown) {
+            setSolicitarStatus('error');
+            const axiosError = error as { response?: { data?: { error?: string } } };
+            setSolicitarErrorMsg(
+                axiosError.response?.data?.error ||
+                    'Error de conexión al intentar subir el archivo al servidor SFTP.'
+            );
+        }
     };
 
     const handleSolicitarReset = () => {
         setSolicitarFile(null);
+        setSolicitarOutput(null);
+        setSolicitarStatus('idle');
         setSolicitarErrorMsg('');
     };
 
@@ -279,7 +304,7 @@ const EnrichmentView: React.FC<EnrichmentViewProps> = ({ type, isActive, onProce
                 />
             )}
 
-            {solicitarErrorMsg && (
+            {!solicitarFile && solicitarErrorMsg && (
                 <div className="w-full max-w-xl mt-4 mx-auto p-4 bg-red-100 text-red-700 border border-red-200 rounded-lg text-center font-medium shadow-sm">
                     {solicitarErrorMsg}
                 </div>
@@ -296,22 +321,59 @@ const EnrichmentView: React.FC<EnrichmentViewProps> = ({ type, isActive, onProce
                         type="input"
                     />
 
-                    <div className="flex flex-col items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={handleSolicitarProcess}
-                            className="bg-brand-yellow text-black font-semibold py-3 px-8 rounded-lg shadow-sm transition-all hover:scale-105 hover:shadow-lg active:scale-95"
-                        >
-                            Solicitar PO
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleSolicitarReset}
-                            className="text-sm text-gray-400 hover:text-gray-700 transition-colors underline"
-                        >
-                            Cambiar archivo
-                        </button>
-                    </div>
+                    {!solicitarOutput && solicitarStatus !== 'loading' && (
+                        <div className="flex flex-col items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={handleSolicitarProcess}
+                                className="bg-brand-yellow text-black font-semibold py-3 px-8 rounded-lg shadow-sm transition-all hover:scale-105 hover:shadow-lg active:scale-95"
+                            >
+                                Solicitar PO
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleSolicitarReset}
+                                className="text-sm text-gray-400 hover:text-gray-700 transition-colors underline"
+                            >
+                                Cambiar archivo
+                            </button>
+                        </div>
+                    )}
+
+                    {solicitarStatus === 'loading' && (
+                        <div className="flex flex-col items-center justify-center py-10 space-y-4">
+                            <Loader2 className="animate-spin text-brand-blue" size={48} />
+                            <p className="text-gray-600 font-medium">
+                                Conectando y subiendo archivo al servidor SFTP...
+                            </p>
+                        </div>
+                    )}
+
+                    {solicitarStatus === 'error' && solicitarErrorMsg && (
+                        <div className="max-w-xl mx-auto p-4 bg-red-100 text-red-700 border border-red-200 rounded-lg text-center font-medium shadow-sm">
+                            {solicitarErrorMsg}
+                        </div>
+                    )}
+
+                    {solicitarOutput && solicitarStatus === 'idle' && (
+                        <div className="flex flex-col items-center space-y-3">
+                            <FileCard
+                                title="Archivo Subido al SFTP"
+                                name={solicitarOutput.name}
+                                size={solicitarOutput.size}
+                                type="sftp"
+                                uploadedAt={solicitarOutput.uploadedAt}
+                                remotePath={solicitarOutput.remotePath}
+                            />
+                            <button
+                                type="button"
+                                onClick={handleSolicitarReset}
+                                className="text-sm text-gray-400 hover:text-gray-700 transition-colors underline"
+                            >
+                                Subir otro archivo
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

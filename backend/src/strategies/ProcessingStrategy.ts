@@ -3,6 +3,8 @@ export interface OutputMetadata {
     size: number;
     rows: number | string;
     downloadId: string;
+    uploadedAt?: string;
+    remotePath?: string;
 }
 
 export interface ProcessingStrategy {

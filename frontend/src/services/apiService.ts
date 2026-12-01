@@ -7,9 +7,14 @@ export interface OutputMetadata {
     size: number;
     rows: number | string;
     downloadId: string;
+    uploadedAt?: string;
+    remotePath?: string;
 }
 
-export const processFileService = async (file: File, type: 'po' | 'csf' | 'bn'): Promise<OutputMetadata> => {
+export const processFileService = async (
+    file: File,
+    type: 'po' | 'csf' | 'bn' | 'solicitar_po'
+): Promise<OutputMetadata> => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('type', type);

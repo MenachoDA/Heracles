@@ -36,7 +36,7 @@ export class ProcessController {
             let originalName = req.file.originalname;
             const ext = path.extname(originalName).toLowerCase();
 
-            if (ext === '.xlsx' || ext === '.xls') {
+            if (type !== 'solicitar_po' && (ext === '.xlsx' || ext === '.xls')) {
                 inputFilePath = convertirExcelACsv(inputFilePath);
                 originalName = `${path.parse(originalName).name}.csv`;
             }
